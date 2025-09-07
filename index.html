@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestionnaire de Congélateur Familial</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .sync-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+
+        .sync-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        .sync-indicator.syncing { background: #ffc107; }
+        .sync-indicator.error { background: #dc3545; }
+        .sync-indicator.offline { background: #6c757d; }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .setup-section {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .setup-section.hidden {
+            display: none;
+        }
+
+        .setup-steps {
+            text-align: left;
+            margin: 20px 0;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .setup-steps ol {
+            margin-left: 20px;
+        }
+
+        .setup-steps li {
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        .code-block {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 0.9em;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+
+        .family-info {
+            background: rgba(255,255,255,0.1);
+            padding: 15px 20px;
+            border-radius: 25px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .family-members {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .member-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+        }
+
+        .sidebar {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            height: fit-content;
+        }
+
+        .content {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #333;
+            border: 2px solid #e1e5e9;
+        }
+
+        .btn-secondary:hover {
+            background: #e9ecef;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+            transform: translateY(-1px);
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .search-filters {
+            margin-bottom: 20px;
+        }
+
+        .search-bar {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .search-input {
+            padding-left: 40px;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .food-list {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .food-item {
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .food-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .food-item.expired {
+            border-color: #dc3545;
+            background: rgba(220, 53, 69, 0.05);
+        }
+
+        .food-item.warning {
+            border-color: #ffc107;
+            background: rgba(255, 193, 7, 0.05);
+        }
+
+        .food-item.safe {
+            border-color: #28a745;
+            background: rgba(40, 167, 69, 0.05);
+        }
+
+        .food-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .food-name {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .food-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .food-meta {
+            font-size: 0.8em;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .category-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 10px;
+        }
+
+        .category-viandes { background: #dc3545; }
+        .category-poissons { background: #007bff; }
+        .category-legumes { background: #28a745; }
+        .category-fruits { background: #fd7e14; }
+        .category-plats { background: #6f42c1; }
+        .category-pain { background: #795548; }
+        .category-laitiers { background: #6c757d; }
+
+        .food-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .status-indicator {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .status-safe { background: #28a745; }
+        .status-warning { background: #ffc107; }
+        .status-expired { background: #dc3545; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .close {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .close:hover {
+            color: #333;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            color: #721c24;
+            border-color: #dc3545;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border-color: #ffc107;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border-color: #28a745;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border-color: #17a2b8;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e1e5e9;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            border-bottom-color: #667eea;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .offline-indicator {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #dc3545;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 0.9em;
+            display: none;
+        }
+
+        .activity-log {
+            max-height: 300px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .activity-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #e9ecef;
+            font-size: 0.9em;
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-time {
+            color: #6c757d;
+            font-size: 0.8em;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .dashboard {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .filters {
+                flex-direction: column;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+
+            .family-info {
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>❄️ Congélateur Familial</h1>
+            <p class="subtitle">Gérez ensemble vos aliments congelés</p>
+            <div class="sync-status" id="syncStatus">
+                <div class="sync-indicator" id="syncIndicator"></div>
+                <span id="syncText">Synchronisation GitHub</span>
+            </div>
+        </header>
+
+        <!-- Section de configuration -->
+        <div id="setupSection" class="setup-section">
+            <h2>🔧 Configuration GitHub</h2>
+            <p style="margin-bottom: 20px; color: #666;">
+                Configuration requise pour la synchronisation familiale via GitHub
+            </p>
+
+            <div class="setup-steps">
+                <h3>📋 Étapes de configuration :</h3>
+                <ol>
+                    <li><strong>Créez un repository GitHub privé</strong> (ex: "congelateur-famille")</li>
+                    <li><strong>Créez un Personal Access Token</strong> :
+                        <ul>
+                            <li>Allez dans GitHub → Settings → Developer settings → Personal access tokens</li>
+                            <li>Générez un "Classic token" avec permissions "repo"</li>
+                        </ul>
+                    </li>
+                    <li><strong>Remplissez les informations ci-dessous</strong></li>
+                </ol>
+            </div>
+
+            <form id="setupForm" style="text-align: left; max-width: 500px; margin: 0 auto;">
+                <div class="form-group">
+                    <label for="githubToken">Token GitHub *</label>
+                    <input type="password" id="githubToken" placeholder="ghp_xxxxxxxxxxxx" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="githubRepo">Repository *</label>
+                    <input type="text" id="githubRepo" placeholder="votre-username/congelateur-famille" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="familyName">Nom de famille (optionnel)</label>
+                    <input type="text" id="familyName" placeholder="Famille Martin">
+                </div>
+
+                <div style="text-align: center; margin-top: 20px;">
+                    <button type="submit" class="btn btn-success">
+                        <span id="setupBtnText">🚀 Configurer la synchronisation</span>
+                        <span id="setupBtnLoading" class="loading" style="display: none;"></span>
+                    </button>
+                </div>
+            </form>
+
+            <div style="margin-top: 20px; font-size: 0.9em; color: #666; background: #e7f3ff; padding: 15px; border-radius: 8px;">
+                <strong>💡 Pourquoi GitHub ?</strong><br>
+                ✅ Gratuit et sécurisé<br>
+                ✅ Partage facile avec la famille<br>
+                ✅ Historique automatique des modifications<br>
+                ✅ Fonctionne sur tous les appareils<br>
+                ✅ Sauvegarde automatique dans le cloud
+            </div>
+        </div>
+
+        <!-- Section famille -->
+        <div id="familySection" class="family-info hidden">
+            <div class="family-members">
+                <span>👨‍👩‍👧‍👦</span>
+                <span id="familyNameDisplay">Ma Famille</span>
+                <div class="member-avatar">👤</div>
+            </div>
+            <button onclick="showSetup()" class="btn btn-secondary">⚙️ Configuration</button>
+        </div>
+
+        <div id="mainApp" class="hidden">
+            <!-- Dashboard -->
+            <div class="dashboard">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalItems">0</div>
+                    <div class="stat-label">Aliments total</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" style="color: #dc3545;" id="expiredItems">0</div>
+                    <div class="stat-label">Expirés</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" style="color: #ffc107;" id="warningItems">0</div>
+                    <div class="stat-label">À surveiller</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" style="color: #28a745;" id="safeItems">0</div>
+                    <div class="stat-label">En sécurité</div>
+                </div>
+            </div>
+
+            <!-- Alertes -->
+            <div id="alerts"></div>
+
+            <!-- Main Content -->
+            <div class="main-content">
+                <!-- Sidebar -->
+                <div class="sidebar">
+                    <div class="tabs">
+                        <div class="tab active" onclick="switchTab('add')">Ajouter</div>
+                        <div class="tab" onclick="switchTab('stats')">Stats</div>
+                        <div class="tab" onclick="switchTab('activity')">Activité</div>
+                    </div>
+
+                    <div id="addTab" class="tab-content active">
+                        <h3>Ajouter un aliment</h3>
+                        <form id="addFoodForm">
+                            <div class="form-group">
+                                <label for="foodName">Nom de l'aliment *</label>
+                                <input type="text" id="foodName" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="foodCategory">Catégorie *</label>
+                                <select id="foodCategory" required>
+                                    <option value="">Sélectionnez une catégorie</option>
+                                    <option value="viandes">🥩 Viandes (15 mois)</option>
+                                    <option value="poissons">🐟 Poissons (6 mois)</option>
+                                    <option value="legumes">🥬 Légumes (12 mois)</option>
+                                    <option value="fruits">🍎 Fruits (12 mois)</option>
+                                    <option value="plats">🍲 Plats préparés (4 mois)</option>
+                                    <option value="pain">🍞 Pain/Pâtisserie (3 mois)</option>
+                                    <option value="laitiers">🥛 Produits laitiers (6 mois)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="foodLocation">Emplacement</label>
+                                <select id="foodLocation">
+                                    <option value="tiroir1">Tiroir 1</option>
+                                    <option value="tiroir2">Tiroir 2</option>
+                                    <option value="tiroir3">Tiroir 3</option>
+                                    <option value="porte">Porte</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="freezeDate">Date de congélation</label>
+                                <input type="date" id="freezeDate">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="quantity">Quantité</label>
+                                <input type="text" id="quantity" placeholder="ex: 500g, 2 pièces...">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="notes">Notes</label>
+                                <textarea id="notes" rows="3" placeholder="Notes personnelles..."></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="addedBy">Ajouté par</label>
+                                <input type="text" id="addedBy" placeholder="Votre prénom">
+                            </div>
+
+                            <button type="submit" class="btn btn-primary">
+                                <span id="addBtnText">Ajouter l'aliment</span>
+                                <span id="addBtnLoading" class="loading" style="display: none;"></span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <div id="statsTab" class="tab-content">
+                        <h3>Statistiques</h3>
+                        <div id="categoryStats"></div>
+                        
+                        <div style="margin-top: 30px; padding-top: 20px; border-top: 2px solid #e1e5e9;">
+                            <h4>Gestion des données</h4>
+                            <button onclick="exportData()" class="btn btn-secondary" style="margin-bottom: 10px;">📤 Exporter</button><br>
+                            <button onclick="forceSync()" class="btn btn-primary">🔄 Synchroniser</button>
+                        </div>
+                    </div>
+
+                    <div id="activityTab" class="tab-content">
+                        <h3>Activité récente</h3>
+                        <div id="activityLog" class="activity-log">
+                            <p style="text-align: center; color: #666;">Aucune activité récente</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Content -->
+                <div class="content">
+                    <div class="search-filters">
+                        <div class="search-bar">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" class="search-input" id="searchInput" placeholder="Rechercher un aliment...">
+                        </div>
+
+                        <div class="filters">
+                            <select id="categoryFilter">
+                                <option value="">Toutes les catégories</option>
+                                <option value="viandes">Viandes</option>
+                                <option value="poissons">Poissons</option>
+                                <option value="legumes">Légumes</option>
+                                <option value="fruits">Fruits</option>
+                                <option value="plats">Plats préparés</option>
+                                <option value="pain">Pain/Pâtisserie</option>
+                                <option value="laitiers">Produits laitiers</option>
+                            </select>
+
+                            <select id="locationFilter">
+                                <option value="">Tous les emplacements</option>
+                                <option value="tiroir1">Tiroir 1</option>
+                                <option value="tiroir2">Tiroir 2</option>
+                                <option value="tiroir3">Tiroir 3</option>
+                                <option value="porte">Porte</option>
+                            </select>
+
+                            <select id="statusFilter">
+                                <option value="">Tous les statuts</option>
+                                <option value="expired">Expirés</option>
+                                <option value="warning">À surveiller</option>
+                                <option value="safe">En sécurité</option>
+                            </select>
+
+                            <select id="sortBy">
+                                <option value="name">Trier par nom</option>
+                                <option value="freezeDate">Date de congélation</option>
+                                <option value="expiryDate">Date d'expiration</option>
+                                <option value="category">Catégorie</option>
+                                <option value="addedBy">Ajouté par</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="food-list" id="foodList">
+                        <p style="text-align: center; color: #999; padding: 40px;">
+                            Aucun aliment dans votre congélateur. Commencez par en ajouter un !
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal d'édition -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h3>Modifier l'aliment</h3>
+            <form id="editFoodForm">
+                <div class="form-group">
+                    <label for="editFoodName">Nom de l'aliment *</label>
+                    <input type="text" id="editFoodName" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="editFoodCategory">Catégorie *</label>
+                    <select id="editFoodCategory" required>
+                        <option value="viandes">🥩 Viandes (15 mois)</option>
+                        <option value="poissons">🐟 Poissons (6 mois)</option>
+                        <option value="legumes">🥬 Légumes (12 mois)</option>
+                        <option value="fruits">🍎 Fruits (12 mois)</option>
+                        <option value="plats">🍲 Plats préparés (4 mois)</option>
+                        <option value="pain">🍞 Pain/Pâtisserie (3 mois)</option>
+                        <option value="laitiers">🥛 Produits laitiers (6 mois)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="editFoodLocation">Emplacement</label>
+                    <select id="editFoodLocation">
+                        <option value="tiroir1">Tiroir 1</option>
+                        <option value="tiroir2">Tiroir 2</option>
+                        <option value="tiroir3">Tiroir 3</option>
+                        <option value="porte">Porte</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="editFreezeDate">Date de congélation</label>
+                    <input type="date" id="editFreezeDate">
+                </div>
+
+                <div class="form-group">
+                    <label for="editQuantity">Quantité</label>
+                    <input type="text" id="editQuantity">
+                </div>
+
+                <div class="form-group">
+                    <label for="editNotes">Notes</label>
+                    <textarea id="editNotes" rows="3"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Sauvegarder</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Annuler</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="offlineIndicator" class="offline-indicator">
+        📶 Mode hors ligne - Les données seront synchronisées à la reconnexion
+    </div>
+
+    <script>
+        // Configuration
+        const CATEGORIES = {
+            viandes: { name: 'Viandes', months: 15, color: '#dc3545', emoji: '🥩' },
+            poissons: { name: 'Poissons', months: 6, color: '#007bff', emoji: '🐟' },
+            legumes: { name: 'Légumes', months: 12, color: '#28a745', emoji: '🥬' },
+            fruits: { name: 'Fruits', months: 12, color: '#fd7e14', emoji: '🍎' },
+            plats: { name: 'Plats préparés', months: 4, color: '#6f42c1', emoji: '🍲' },
+            pain: { name: 'Pain/Pâtisserie', months: 3, color: '#795548', emoji: '🍞' },
+            laitiers: { name: 'Produits laitiers', months: 6, color: '#6c757d', emoji: '🥛' }
+        };
+
+        // Variables globales
+        let foods = [];
+        let editingId = null;
+        let githubConfig = null;
+        let isOnline = navigator.onLine;
+        let pendingOperations = [];
+        let activityLog = [];
+
+        // Initialisation
+        document.addEventListener('DOMContentLoaded', function() {
+            loadConfig();
+            setupEventListeners();
+            setupNetworkListeners();
+            
+            // Définir la date d'aujourd'hui par défaut
+            document.getElementById('freezeDate').valueAsDate = new Date();
+            
+            if (githubConfig) {
+                showMainApp();
+                loadData();
+            } else {
+                showSetup();
+            }
+        });
+
+        // Configuration des event listeners
+        function setupEventListeners() {
+            document.getElementById('setupForm').addEventListener('submit', saveConfig);
+            document.getElementById('addFoodForm').addEventListener('submit', addFood);
+            document.getElementById('editFoodForm').addEventListener('submit', saveEdit);
+            document.getElementById('searchInput').addEventListener('input', renderFoodList);
+            document.getElementById('categoryFilter').addEventListener('change', renderFoodList);
+            document.getElementById('locationFilter').addEventListener('change', renderFoodList);
+            document.getElementById('statusFilter').addEventListener('change', renderFoodList);
+            document.getElementById('sortBy').addEventListener('change', renderFoodList);
+        }
+
+        // Configuration des listeners réseau
+        function setupNetworkListeners() {
+            window.addEventListener('online', () => {
+                isOnline = true;
+                document.getElementById('offlineIndicator').style.display = 'none';
+                if (githubConfig) {
+                    updateSyncStatus('syncing', 'Synchronisation...');
+                    processPendingOperations();
+                }
+            });
+
+            window.addEventListener('offline', () => {
+                isOnline = false;
+                document.getElementById('offlineIndicator').style.display = 'block';
+                updateSyncStatus('offline', 'Hors ligne');
+            });
+        }
+
+        // Charger la configuration
+        function loadConfig() {
+            const saved = localStorage.getItem('freezer_github_config');
+            if (saved) {
+                githubConfig = JSON.parse(saved);
+                if (githubConfig.familyName) {
+                    document.getElementById('familyNameDisplay').textContent = githubConfig.familyName;
+                }
+            }
+        }
+
+        // Sauvegarder la configuration
+        async function saveConfig(e) {
+            e.preventDefault();
+            showLoadingButton('setup', true);
+            
+            const token = document.getElementById('githubToken').value;
+            const repo = document.getElementById('githubRepo').value;
+            const familyName = document.getElementById('familyName').value;
+            
+            // Tester la connexion GitHub
+            try {
+                const response = await fetch(`https://api.github.com/repos/${repo}`, {
+                    headers: {
+                        'Authorization': `token ${token}`,
+                        'Accept': 'application/vnd.github.v3+json'
+                    }
+                });
+                
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        throw new Error('Repository non trouvé. Vérifiez le nom du repository.');
+                    } else if (response.status === 401) {
+                        throw new Error('Token invalide. Vérifiez votre Personal Access Token.');
+                    } else {
+                        throw new Error(`Erreur GitHub: ${response.status}`);
+                    }
+                }
+                
+                // Sauvegarder la configuration
+                githubConfig = { token, repo, familyName };
+                localStorage.setItem('freezer_github_config', JSON.stringify(githubConfig));
+                
+                if (familyName) {
+                    document.getElementById('familyNameDisplay').textContent = familyName;
+                }
+                
+                showMainApp();
+                await initializeDataFile();
+                await loadData();
+                
+                showAlert('Configuration sauvegardée avec succès !', 'success');
+                
+            } catch (error) {
+                console.error('Config error:', error);
+                showAlert('Erreur de configuration: ' + error.message, 'danger');
+            } finally {
+                showLoadingButton('setup', false);
+            }
+        }
+
+        // Initialiser le fichier de données sur GitHub
+        async function initializeDataFile() {
+            if (!githubConfig || !isOnline) return;
+            
+            try {
+                // Vérifier si le fichier existe déjà
+                const response = await fetch(`https://api.github.com/repos/${githubConfig.repo}/contents/freezer-data.json`, {
+                    headers: {
+                        'Authorization': `token ${githubConfig.token}`,
+                        'Accept': 'application/vnd.github.v3+json'
+                    }
+                });
+                
+                if (response.status === 404) {
+                    // Créer le fichier initial
+                    const initialData = {
+                        foods: [],
+                        activity: [],
+                        lastUpdated: new Date().toISOString(),
+                        version: '1.0'
+                    };
+                    
+                    await fetch(`https://api.github.com/repos/${githubConfig.repo}/contents/freezer-data.json`, {
+                        method: 'PUT',
+                        headers: {
+                            'Authorization': `token ${githubConfig.token}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            message: 'Initialisation du congélateur familial',
+                            content: btoa(JSON.stringify(initialData, null, 2))
+                        })
+                    });
+                    
+                    console.log('Fichier de données initialisé sur GitHub');
+                }
+            } catch (error) {
+                console.error('Error initializing data file:', error);
+            }
+        }
+
+        // Charger les données depuis GitHub
+        async function loadData() {
+            if (!githubConfig) return;
+            
+            updateSyncStatus('syncing', 'Chargement...');
+            
+            try {
+                if (isOnline) {
+                    const response = await fetch(`https://api.github.com/repos/${githubConfig.repo}/contents/freezer-data.json`, {
+                        headers: {
+                            'Authorization': `token ${githubConfig.token}`,
+                            'Accept': 'application/vnd.github.v3+json'
+                        }
+                    });
+                    
+                    if (response.ok) {
+                        const fileData = await response.json();
+                        const content = JSON.parse(atob(fileData.content));
+                        
+                        foods = content.foods.map(food => ({
+                            ...food,
+                            expiryDate: new Date(food.expiryDate),
+                            addedDate: new Date(food.addedDate)
+                        }));
+                        
+                        activityLog = content.activity || [];
+                        
+                        saveLocalData();
+                        updateSyncStatus('synced', 'Synchronisé');
+                    } else {
+                        throw new Error('Impossible de charger les données');
+                    }
+                } else {
+                    // Mode hors ligne - charger depuis localStorage
+                    loadLocalData();
+                    updateSyncStatus('offline', 'Mode hors ligne');
+                }
+                
+                updateUI();
+                
+            } catch (error) {
+                console.error('Error loading data:', error);
+                loadLocalData();
+                updateSyncStatus('error', 'Erreur de chargement');
+                updateUI();
+            }
+        }
+
+        // Sauvegarder les données sur GitHub
+        async function saveData() {
+            if (!githubConfig || !isOnline) {
+                saveLocalData();
+                return false;
+            }
+            
+            try {
+                // Récupérer les informations du fichier actuel
+                const fileResponse = await fetch(`https://api.github.com/repos/${githubConfig.repo}/contents/freezer-data.json`, {
+                    headers: {
+                        'Authorization': `token ${githubConfig.token}`,
+                        'Accept': 'application/vnd.github.v3+json'
+                    }
+                });
+                
+                const fileData = await fileResponse.json();
+                
+                // Préparer les nouvelles données
+                const newData = {
+                    foods: foods,
+                    activity: activityLog.slice(-50), // Garder seulement les 50 dernières activités
+                    lastUpdated: new Date().toISOString(),
+                    version: '1.0'
+                };
+                
+                // Sauvegarder sur GitHub
+                const updateResponse = await fetch(`https://api.github.com/repos/${githubConfig.repo}/contents/freezer-data.json`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `token ${githubConfig.token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        message: `Mise à jour du congélateur - ${new Date().toLocaleString('fr-FR')}`,
+                        content: btoa(JSON.stringify(newData, null, 2)),
+                        sha: fileData.sha
+                    })
+                });
+                
+                if (updateResponse.ok) {
+                    saveLocalData();
+                    updateSyncStatus('synced', 'Synchronisé');
+                    return true;
+                } else {
+                    throw new Error('Échec de la sauvegarde');
+                }
+                
+            } catch (error) {
+                console.error('Save error:', error);
+                saveLocalData();
+                
+                // Ajouter à la queue des opérations en attente
+                pendingOperations.push({
+                    type: 'save',
+                    timestamp: Date.now()
+                });
+                
+                updateSyncStatus('error', 'Erreur de sauvegarde');
+                return false;
+            }
+        }
+
+        // Traiter les opérations en attente
+        async function processPendingOperations() {
+            if (!isOnline || pendingOperations.length === 0) return;
+            
+            console.log('Processing pending operations:', pendingOperations.length);
+            
+            // Essayer de sauvegarder les données actuelles
+            const success = await saveData();
+            if (success) {
+                pendingOperations = [];
+                localStorage.removeItem('freezer_pending_operations');
+            }
+        }
+
+        // Ajouter un aliment
+        async function addFood(e) {
+            e.preventDefault();
+            showLoadingButton('add', true);
+            
+            try {
+                const name = document.getElementById('foodName').value;
+                const category = document.getElementById('foodCategory').value;
+                const location = document.getElementById('foodLocation').value;
+                const freezeDate = document.getElementById('freezeDate').value || new Date().toISOString().split('T')[0];
+                const quantity = document.getElementById('quantity').value;
+                const notes = document.getElementById('notes').value;
+                const addedBy = document.getElementById('addedBy').value || 'Anonyme';
+                
+                const food = {
+                    id: generateId(),
+                    name,
+                    category,
+                    location,
+                    freezeDate,
+                    quantity,
+                    notes,
+                    addedBy,
+                    expiryDate: calculateExpiryDate(freezeDate, category),
+                    addedDate: new Date()
+                };
+                
+                foods.push(food);
+                
+                // Ajouter à l'activité
+                addActivity(`${addedBy} a ajouté "${name}" au congélateur`, addedBy);
+                
+                await saveData();
+                updateUI();
+                
+                // Réinitialiser le formulaire
+                document.getElementById('addFoodForm').reset();
+                document.getElementById('freezeDate').valueAsDate = new Date();
+                
+                showAlert('Aliment ajouté avec succès !', 'success');
+                
+            } catch (error) {
+                console.error('Add food error:', error);
+                showAlert('Erreur lors de l\'ajout: ' + error.message, 'danger');
+            } finally {
+                showLoadingButton('add', false);
+            }
+        }
+
+        // Modifier un aliment
+        function editFood(id) {
+            const food = foods.find(f => f.id === id);
+            if (!food) return;
+            
+            editingId = id;
+            document.getElementById('editFoodName').value = food.name;
+            document.getElementById('editFoodCategory').value = food.category;
+            document.getElementById('editFoodLocation').value = food.location;
+            document.getElementById('editFreezeDate').value = food.freezeDate;
+            document.getElementById('editQuantity').value = food.quantity || '';
+            document.getElementById('editNotes').value = food.notes || '';
+            
+            document.getElementById('editModal').style.display = 'block';
+        }
+
+        // Sauvegarder les modifications
+        async function saveEdit(e) {
+            e.preventDefault();
+            
+            if (!editingId) return;
+            
+            try {
+                const foodIndex = foods.findIndex(f => f.id === editingId);
+                if (foodIndex === -1) return;
+                
+                const oldName = foods[foodIndex].name;
+                
+                foods[foodIndex] = {
+                    ...foods[foodIndex],
+                    name: document.getElementById('editFoodName').value,
+                    category: document.getElementById('editFoodCategory').value,
+                    location: document.getElementById('editFoodLocation').value,
+                    freezeDate: document.getElementById('editFreezeDate').value,
+                    quantity: document.getElementById('editQuantity').value,
+                    notes: document.getElementById('editNotes').value,
+                    expiryDate: calculateExpiryDate(
+                        document.getElementById('editFreezeDate').value,
+                        document.getElementById('editFoodCategory').value
+                    ),
+                    updatedDate: new Date()
+                };
+                
+                // Ajouter à l'activité
+                addActivity(`"${oldName}" a été modifié`, 'Système');
+                
+                await saveData();
+                updateUI();
+                closeModal();
+                
+                showAlert('Aliment modifié avec succès !', 'success');
+                
+            } catch (error) {
+                console.error('Edit error:', error);
+                showAlert('Erreur lors de la modification: ' + error.message, 'danger');
+            }
+        }
+
+        // Supprimer un aliment
+        async function deleteFood(id) {
+            if (!confirm('Êtes-vous sûr de vouloir supprimer cet aliment ?')) return;
+            
+            try {
+                const foodIndex = foods.findIndex(f => f.id === id);
+                if (foodIndex === -1) return;
+                
+                const foodName = foods[foodIndex].name;
+                foods.splice(foodIndex, 1);
+                
+                // Ajouter à l'activité
+                addActivity(`"${foodName}" a été supprimé du congélateur`, 'Système');
+                
+                await saveData();
+                updateUI();
+                
+                showAlert('Aliment supprimé avec succès !', 'success');
+                
+            } catch (error) {
+                console.error('Delete error:', error);
+                showAlert('Erreur lors de la suppression: ' + error.message, 'danger');
+            }
+        }
+
+        // Ajouter une activité
+        function addActivity(message, author) {
+            activityLog.unshift({
+                id: generateId(),
+                message,
+                author,
+                timestamp: new Date()
+            });
+            
+            // Garder seulement les 50 dernières activités
+            if (activityLog.length > 50) {
+                activityLog = activityLog.slice(0, 50);
+            }
+            
+            updateActivityLog();
+        }
+
+        // Mettre à jour le log d'activité
+        function updateActivityLog() {
+            const logContainer = document.getElementById('activityLog');
+            
+            if (activityLog.length === 0) {
+                logContainer.innerHTML = '<p style="text-align: center; color: #666;">Aucune activité récente</p>';
+                return;
+            }
+            
+            logContainer.innerHTML = activityLog.map(activity => `
+                <div class="activity-item">
+                    <div>${activity.message}</div>
+                    <div class="activity-time">
+                        Par ${activity.author} • ${formatDateTime(new Date(activity.timestamp))}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Forcer la synchronisation
+        async function forceSync() {
+            if (!githubConfig) {
+                showAlert('Configuration GitHub requise', 'warning');
+                return;
+            }
+            
+            updateSyncStatus('syncing', 'Synchronisation forcée...');
+            
+            try {
+                await saveData();
+                await loadData();
+                showAlert('Synchronisation terminée !', 'success');
+            } catch (error) {
+                console.error('Force sync error:', error);
+                showAlert('Erreur lors de la synchronisation', 'danger');
+            }
+        }
+
+        // Interface utilisateur
+        function showSetup() {
+            document.getElementById('setupSection').classList.remove('hidden');
+            document.getElementById('familySection').classList.add('hidden');
+            document.getElementById('mainApp').classList.add('hidden');
+        }
+
+        function showMainApp() {
+            document.getElementById('setupSection').classList.add('hidden');
+            document.getElementById('familySection').classList.remove('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+        }
+
+        // Sauvegarder les données localement
+        function saveLocalData() {
+            localStorage.setItem('freezer_foods', JSON.stringify(foods));
+            localStorage.setItem('freezer_activity', JSON.stringify(activityLog));
+            localStorage.setItem('freezer_pending_operations', JSON.stringify(pendingOperations));
+        }
+
+        // Charger les données locales
+        function loadLocalData() {
+            const storedFoods = localStorage.getItem('freezer_foods');
+            if (storedFoods) {
+                foods = JSON.parse(storedFoods).map(food => ({
+                    ...food,
+                    expiryDate: new Date(food.expiryDate),
+                    addedDate: new Date(food.addedDate)
+                }));
+            }
+            
+            const storedActivity = localStorage.getItem('freezer_activity');
+            if (storedActivity) {
+                activityLog = JSON.parse(storedActivity);
+            }
+            
+            const storedOperations = localStorage.getItem('freezer_pending_operations');
+            if (storedOperations) {
+                pendingOperations = JSON.parse(storedOperations);
+            }
+        }
+
+        // Mettre à jour l'interface
+        function updateUI() {
+            updateDashboard();
+            renderFoodList();
+            updateStats();
+            checkExpirations();
+            updateActivityLog();
+        }
+
+        // Mettre à jour le statut de synchronisation
+        function updateSyncStatus(status, text) {
+            const indicator = document.getElementById('syncIndicator');
+            const statusText = document.getElementById('syncText');
+            
+            indicator.className = `sync-indicator ${status}`;
+            statusText.textContent = text;
+        }
+
+        // Afficher/masquer le loading sur les boutons
+        function showLoadingButton(buttonType, loading) {
+            const textElement = document.getElementById(buttonType + 'BtnText');
+            const loadingElement = document.getElementById(buttonType + 'BtnLoading');
+            
+            if (textElement && loadingElement) {
+                textElement.style.display = loading ? 'none' : 'inline';
+                loadingElement.style.display = loading ? 'inline-block' : 'none';
+            }
+        }
+
+        // Gestion des onglets
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName + 'Tab').classList.add('active');
+        }
+
+        // Fonctions utilitaires
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function calculateExpiryDate(freezeDate, category) {
+            const date = new Date(freezeDate);
+            date.setMonth(date.getMonth() + CATEGORIES[category].months);
+            return date;
+        }
+
+        function getFoodStatus(expiryDate) {
+            const today = new Date();
+            const expiry = new Date(expiryDate);
+            const daysLeft = Math.ceil((expiry - today) / (1000 * 60 * 60 * 24));
+            
+            if (daysLeft < 0) return 'expired';
+            if (daysLeft <= 7) return 'warning';
+            return 'safe';
+        }
+
+        function formatDate(dateString) {
+            return new Date(dateString).toLocaleDateString('fr-FR');
+        }
+
+        function formatDateTime(date) {
+            return date.toLocaleDateString('fr-FR') + ' à ' + date.toLocaleTimeString('fr-FR', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function getLocationName(location) {
+            const locations = {
+                tiroir1: 'Tiroir 1',
+                tiroir2: 'Tiroir 2',
+                tiroir3: 'Tiroir 3',
+                porte: 'Porte'
+            };
+            return locations[location] || location;
+        }
+
+        // Fermer la modal
+        function closeModal() {
+            document.getElementById('editModal').style.display = 'none';
+            editingId = null;
+        }
+
+        // Mettre à jour le dashboard
+        function updateDashboard() {
+            const total = foods.length;
+            let expired = 0, warning = 0, safe = 0;
+            
+            foods.forEach(food => {
+                const status = getFoodStatus(food.expiryDate);
+                if (status === 'expired') expired++;
+                else if (status === 'warning') warning++;
+                else safe++;
+            });
+            
+            document.getElementById('totalItems').textContent = total;
+            document.getElementById('expiredItems').textContent = expired;
+            document.getElementById('warningItems').textContent = warning;
+            document.getElementById('safeItems').textContent = safe;
+        }
+
+        // Afficher la liste des aliments
+        function renderFoodList() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const categoryFilter = document.getElementById('categoryFilter').value;
+            const locationFilter = document.getElementById('locationFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+            const sortBy = document.getElementById('sortBy').value;
+            
+            let filteredFoods = foods.filter(food => {
+                const matchesSearch = food.name.toLowerCase().includes(searchTerm) || 
+                                    (food.addedBy && food.addedBy.toLowerCase().includes(searchTerm));
+                const matchesCategory = !categoryFilter || food.category === categoryFilter;
+                const matchesLocation = !locationFilter || food.location === locationFilter;
+                const matchesStatus = !statusFilter || getFoodStatus(food.expiryDate) === statusFilter;
+                
+                return matchesSearch && matchesCategory && matchesLocation && matchesStatus;
+            });
+            
+            // Tri
+            filteredFoods.sort((a, b) => {
+                switch (sortBy) {
+                    case 'name':
+                        return a.name.localeCompare(b.name);
+                    case 'freezeDate':
+                        return new Date(b.freezeDate) - new Date(a.freezeDate);
+                    case 'expiryDate':
+                        return new Date(a.expiryDate) - new Date(b.expiryDate);
+                    case 'category':
+                        return a.category.localeCompare(b.category);
+                    case 'addedBy':
+                        return (a.addedBy || '').localeCompare(b.addedBy || '');
+                    default:
+                        return 0;
+                }
+            });
+            
+            const foodList = document.getElementById('foodList');
+            
+            if (filteredFoods.length === 0) {
+                foodList.innerHTML = '<p style="text-align: center; color: #999; padding: 40px;">Aucun aliment trouvé.</p>';
+                return;
+            }
+            
+            foodList.innerHTML = filteredFoods.map(food => {
+                const status = getFoodStatus(food.expiryDate);
+                const category = CATEGORIES[food.category];
+                const expiryDate = new Date(food.expiryDate);
+                const today = new Date();
+                const daysLeft = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+                
+                return `
+                    <div class="food-item ${status}">
+                        <div class="status-indicator status-${status}"></div>
+                        <div class="food-header">
+                            <div>
+                                <div class="food-name">${category.emoji} ${food.name}</div>
+                                <div class="category-badge category-${food.category}">${category.name}</div>
+                                ${food.addedBy ? `<div class="food-meta">Ajouté par ${food.addedBy}</div>` : ''}
+                            </div>
+                            <div class="food-actions">
+                                <button class="btn btn-secondary" onclick="editFood('${food.id}')" style="padding: 6px 12px; margin: 0 2px;">✏️</button>
+                                <button class="btn btn-danger" onclick="deleteFood('${food.id}')" style="padding: 6px 12px; margin: 0 2px;">🗑️</button>
+                            </div>
+                        </div>
+                        <div class="food-details">
+                            <div><strong>Emplacement:</strong> ${getLocationName(food.location)}</div>
+                            <div><strong>Congelé le:</strong> ${formatDate(food.freezeDate)}</div>
+                            <div><strong>Expire le:</strong> ${formatDate(food.expiryDate)}</div>
+                            <div><strong>Jours restants:</strong> ${daysLeft >= 0 ? daysLeft + ' jours' : 'Expiré depuis ' + Math.abs(daysLeft) + ' jours'}</div>
+                            ${food.quantity ? `<div><strong>Quantité:</strong> ${food.quantity}</div>` : ''}
+                            ${food.notes ? `<div><strong>Notes:</strong> ${food.notes}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Mettre à jour les statistiques
+        function updateStats() {
+            const categoryStats = {};
+            
+            Object.keys(CATEGORIES).forEach(key => {
+                categoryStats[key] = {
+                    name: CATEGORIES[key].name,
+                    emoji: CATEGORIES[key].emoji,
+                    color: CATEGORIES[key].color,
+                    count: 0,
+                    expired: 0,
+                    warning: 0,
+                    safe: 0
+                };
+            });
+            
+            foods.forEach(food => {
+                const status = getFoodStatus(food.expiryDate);
+                categoryStats[food.category].count++;
+                categoryStats[food.category][status]++;
+            });
+            
+            const statsContainer = document.getElementById('categoryStats');
+            statsContainer.innerHTML = Object.entries(categoryStats)
+                .filter(([key, stats]) => stats.count > 0)
+                .map(([key, stats]) => `
+                    <div style="margin-bottom: 20px; padding: 15px; border-radius: 8px; border-left: 4px solid ${stats.color}; background: rgba(255,255,255,0.5);">
+                        <h4 style="margin-bottom: 10px; color: ${stats.color};">${stats.emoji} ${stats.name}</h4>
+                        <div style="font-size: 0.9em; color: #666;">
+                            <div><strong>Total:</strong> ${stats.count}</div>
+                            <div style="color: #dc3545;"><strong>Expirés:</strong> ${stats.expired}</div>
+                            <div style="color: #ffc107;"><strong>À surveiller:</strong> ${stats.warning}</div>
+                            <div style="color: #28a745;"><strong>En sécurité:</strong> ${stats.safe}</div>
+                        </div>
+                    </div>
+                `).join('');
+            
+            if (statsContainer.innerHTML === '') {
+                statsContainer.innerHTML = '<p style="text-align: center; color: #999;">Aucune statistique disponible.</p>';
+            }
+        }
+
+        // Vérifier les expirations et afficher les alertes
+        function checkExpirations() {
+            const today = new Date();
+            const expiredFoods = [];
+            const warningFoods = [];
+            
+            foods.forEach(food => {
+                const status = getFoodStatus(food.expiryDate);
+                if (status === 'expired') {
+                    expiredFoods.push(food);
+                } else if (status === 'warning') {
+                    warningFoods.push(food);
+                }
+            });
+            
+            const alertsContainer = document.getElementById('alerts');
+            alertsContainer.innerHTML = '';
+            
+            if (expiredFoods.length > 0) {
+                const expiredAlert = document.createElement('div');
+                expiredAlert.className = 'alert alert-danger';
+                expiredAlert.innerHTML = `
+                    <strong>⚠️ Aliments expirés (${expiredFoods.length}):</strong><br>
+                    ${expiredFoods.map(food => `${CATEGORIES[food.category].emoji} ${food.name}`).join(', ')}
+                `;
+                alertsContainer.appendChild(expiredAlert);
+            }
+            
+            if (warningFoods.length > 0) {
+                const warningAlert = document.createElement('div');
+                warningAlert.className = 'alert alert-warning';
+                warningAlert.innerHTML = `
+                    <strong>📅 Aliments à consommer rapidement (${warningFoods.length}):</strong><br>
+                    ${warningFoods.map(food => `${CATEGORIES[food.category].emoji} ${food.name}`).join(', ')}
+                `;
+                alertsContainer.appendChild(warningAlert);
+            }
+        }
+
+        // Afficher une alerte temporaire
+        function showAlert(message, type = 'success') {
+            const alertsContainer = document.getElementById('alerts');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            
+            alertsContainer.insertBefore(alert, alertsContainer.firstChild);
+            
+            setTimeout(() => {
+                alert.remove();
+            }, 5000);
+        }
+
+        // Export des données
+        function exportData() {
+            const data = {
+                foods: foods,
+                activity: activityLog,
+                familyName: githubConfig?.familyName,
+                exportDate: new Date().toISOString(),
+                version: '2.0'
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `congelateur-familial-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showAlert('Données exportées avec succès !', 'success');
+        }
+
+        // Raccourcis clavier
+        document.addEventListener('keydown', function(e) {
+            // Échap pour fermer la modal
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+            
+            // Ctrl + F pour focus sur la recherche
+            if (e.ctrlKey && e.key === 'f') {
+                e.preventDefault();
+                document.getElementById('searchInput').focus();
+            }
+        });
+
+        // Fermer la modal en cliquant à l'extérieur
+        window.onclick = function(event) {
+            const modal = document.getElementById('editModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // Auto-save des filtres dans localStorage
+        ['searchInput', 'categoryFilter', 'locationFilter', 'statusFilter', 'sortBy'].forEach(id => {
+            const element = document.getElementById(id);
+            
+            // Restaurer la valeur sauvegardée
+            const saved = localStorage.getItem('filter_' + id);
+            if (saved) {
+                element.value = saved;
+            }
+            
+            // Sauvegarder à chaque changement
+            element.addEventListener('input', () => {
+                localStorage.setItem('filter_' + id, element.value);
+            });
+            element.addEventListener('change', () => {
+                localStorage.setItem('filter_' + id, element.value);
+            });
+        });
+
+        // Sauvegarder le prénom par défaut
+        const addedByField = document.getElementById('addedBy');
+        const savedName = localStorage.getItem('defaultAddedBy');
+        if (savedName) {
+            addedByField.value = savedName;
+        }
+
+        addedByField.addEventListener('blur', () => {
+            if (addedByField.value) {
+                localStorage.setItem('defaultAddedBy', addedByField.value);
+            }
+        });
+
+        // Synchronisation périodique (toutes les 5 minutes)
+        setInterval(() => {
+            if (githubConfig && isOnline && document.visibilityState === 'visible') {
+                loadData();
+            }
+        }, 5 * 60 * 1000);
+
+        // Synchroniser lors du retour sur l'onglet
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && githubConfig && isOnline) {
+                loadData();
+            }
+        });
+
+        // Détecter les changements de données (synchronisation temps réel basique)
+        let lastDataChecksum = '';
+        
+        function calculateDataChecksum() {
+            return btoa(JSON.stringify(foods.map(f => f.id + f.name + f.updatedDate))).slice(0, 10);
+        }
+
+        setInterval(() => {
+            if (githubConfig && isOnline) {
+                const currentChecksum = calculateDataChecksum();
+                if (lastDataChecksum && lastDataChecksum !== currentChecksum) {
+                    // Les données ont changé, recharger
+                    loadData();
+                }
+                lastDataChecksum = currentChecksum;
+            }
+        }, 30000); // Vérifier toutes les 30 secondes
+    </script>
+</body>
+</html>
